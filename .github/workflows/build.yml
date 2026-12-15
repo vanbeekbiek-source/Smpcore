@@ -1,0 +1,40 @@
+
+name: Build SMPCore
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Extract ZIP
+        run: |
+          mkdir extracted
+          unzip -q SMPCore-source.zip -d extracted
+          POM="$(find extracted -name pom.xml -print -quit)"
+          if [ -z "$POM" ]; then
+            echo "pom.xml not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$POM")" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          cd "$PROJECT_DIR"
+          mvn -B clean package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SMPCore
+          path: ${{ env.PROJECT_DIR }}/target/*.jar
